@@ -1,0 +1,7 @@
+shared_content.get_content:
+  path: '/api/shared-content/{content_id}'
+  defaults:
+    _controller: '\Drupal\shared_content\Controller\SharedContentController::getContent'
+  requirements:
+    _permission: 'access content'
+  methods: [GET]

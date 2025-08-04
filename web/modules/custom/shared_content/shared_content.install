@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the shared_content module.
+ */
+function shared_content_install(){
+    // Create the content type for shared content
+    $shared_content = \Drupal\node\Entity\NodeType::create([
+        'type' => 'shared_content',
+        'name' => 'Shared Content',
+        'description' => 'Content to be shared across multiple sites',
+    ]);
+    $shared_content->save();
+
+    // Add HTML field to the content type
+    $field_storage = \Drupal\field\Entity\FieldStorageConfig::create([
+        'field_name' => 'field_html_content',
+        'entity_type' => 'node',
+        'type' => 'text_long',
+    ]);
+    $field_storage->save();
+
+    $field = \Drupal\field\Entity\FieldConfig::create([
+        'field_storage' => $field_storage,
+        'bundle' => 'shared_content',
+        'label' => 'HTML Content',
+    ]);
+    $field->save();
+}

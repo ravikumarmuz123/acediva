@@ -1,0 +1,264 @@
+<?php
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\profile\Entity\Profile;
+/**
+ * Implements hook_form_alter().
+ */
+function custom_controller_form_alter(&$form, \Drupal\Core\Form\FormStateInterface $form_state, $form_id) {
+    
+    if($form_id == 'commerce_checkout_flow_multistep_default'){
+
+        // Get the current path.
+        $current_path = \Drupal::service('path.current')->getPath();
+        $my_path = explode("/",$current_path);
+
+        if($my_path[3] == 'order_information'){
+
+            // Retrieve the order ID from the form state or order entity.
+            $order = \Drupal::routeMatch()->getParameter('commerce_order');
+
+            $time_slot_date = $time_slot_target_id = '';
+            if ($order) {
+                $order_id = $order->id();
+
+                // Retrieve field values.
+                $time_slot_date = $order->get('field_select_date')->value;
+                $time_slot_target_id = $order->get('field_select_time_slot')->target_id;
+            }
+
+            // Add a date field to the 'review' section of the form.
+            $form['select_date'] = [
+                '#type' => 'date',
+                '#title' => t('Select Date'),
+                '#min' => date('Y-m-d'),
+                '#required' => TRUE,
+                '#default_value' => $time_slot_date,
+            ];
+
+            // Load taxonomy terms from the 'select_time_slot' vocabulary.
+            $vocabulary_machine_name = 'select_time_slot';
+            $terms = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->loadTree($vocabulary_machine_name);
+            $data = [];
+
+            // Populate the options array with taxonomy term names and term IDs.
+            foreach ($terms as $term) {
+                $data[$term->tid] = $term->name;
+            }
+
+            // Add a radios button field for selecting a time slot.
+            $form['time_slot'] = [
+                '#type' => 'radios',
+                '#title' => t('Select Time Slot'),
+                '#options' => $data,
+                '#required' => TRUE,
+                '#default_value' => $time_slot_target_id,
+            ];
+
+
+            // Vendor Details order information pages
+            $query = \Drupal::entityQuery('user')
+                ->accessCheck(TRUE)
+                ->condition('status', 1)
+                ->condition('roles', 'vendor'); 
+            $user_ids = $query->execute();
+
+            $vendors = [];
+            foreach ($user_ids as $user_id) {
+                $user = \Drupal\user\Entity\User::load($user_id); // Load the user entity
+
+                 if ($user) {
+                     // Get address field data.
+                    $address_field = $user->get('field_address')->getValue();
+                    if (!empty($address_field)) {
+                        $address_data = $address_field[0]; // Assuming you are interested in the first item.
+                        $first_name = $address_data['given_name'] ?? '';
+                        $last_name = $address_data['family_name'] ?? '';
+                        $vendor_name = $first_name.' '.$last_name;
+                    }
+                    
+                    $vendor_rating = $user->get('field_rating')->getValue();
+
+                    // Get mobile number.
+                    // $field_mobile_number = $user->get('field_mobile_number')->value ?? '';
+
+                    // Get user picture.
+                    // $pictureEntity = $user->get('user_picture')->entity;
+                    // if ($pictureEntity) {
+                    //     $pictureUrl = \Drupal::service('file_url_generator')->generateAbsoluteString($pictureEntity->getFileUri());
+                    // } else {
+                    //     $pictureUrl = '';
+                    // }
+
+                    // $vendor_data[$user->id()] = '<div class="profile-img"><img class="current-logo" alt="" src="' . $pictureUrl . '" /></div>' . $first_name . ' ' . $last_name;
+
+                    $vendors[] = [
+                        'vendor_id' => $user_id,
+                        'vendor_name' => $vendor_name,
+                        'vendor_rating' => $vendor_rating[0]['value'] ?? '0',
+                    ];
+                }
+                
+            }
+            // Sorting vendors based on rating
+            usort($vendors, function($a, $b) {
+                return $b['vendor_rating'] <=> $a['vendor_rating'];
+            });
+
+            $vendor_data = '<div class="vendor-list-wrappper"><p class="vendor-heading">Select Vendor</p><ul id="vendor-list">';
+            foreach($vendors as $vendor){
+                $vendor_data .= "<li data-vendor-id='{$vendor['vendor_id']}'><span class='name'>{$vendor['vendor_name']}</span><span class='rating' data-rating='{$vendor['vendor_rating']}'></span></li>";
+            }
+            $vendor_data .= '</ul></div>';
+
+            $form['vendor_list'] = [
+                '#type' => 'markup',
+                '#markup' => $vendor_data,
+            ];
+
+            // Add vendor selection to the form.
+            $form['vendor_detail'] = [
+                '#type' => 'hidden',
+                '#required' => TRUE,
+                '#attributes' => [
+                    'class' => ['selected_vendor_data'],
+                ],
+            ];
+
+            $form['actions']['next']['#submit'][1] = 'custom_controller_submit_date_time_slot';
+        }
+
+        if($my_path[3] == 'complete'){
+
+            // Retrieve the order ID from the form state or order entity.
+            $order = \Drupal::routeMatch()->getParameter('commerce_order');
+
+            $time_slot_date = $time_slot_target_id = '';
+            if ($order) {
+                $order_id = $order->id();
+
+                // Retrieve field values.
+                $time_slot_date = $order->get('field_select_date')->value;
+                $time_slot_target_id = $order->get('field_select_time_slot')->target_id;
+
+                // Load the taxonomy term based on the target ID.
+                if ($time_slot_target_id) {
+                    $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($time_slot_target_id);
+                    
+                    // Retrieve the term name.
+                    if ($term) {
+                        $time_slot_name = $term->getName();
+                    }
+                }
+            }
+            $form['completion_message']['message']['#message']['#text'] = '<h1>Appointment Booked</h1><p>Please check the app carefully to know your booking status</p><p><b>Scheduled Date :- </b> '. $time_slot_date .'</p><p><b>Scheduled Time :-</b> '. $time_slot_name .'</p><p class=""><a class="link--previous" href="/my-orders">Got it</a></p>';
+        }
+    }
+
+    if($form_id == 'profile_customer_address-book-edit_form') {
+        // Get the current path.
+        $current_path = \Drupal::service('path.current')->getPath();
+        $my_path = explode("/",$current_path);
+
+        $form['address_entity_id'] = [
+            '#type' => 'hidden',
+            '#value' => isset($my_path[4]) ? $my_path[4] : '',
+        ];
+    
+        // Add custom submit handler.
+        $form['actions']['submit']['#submit'][] = 'custom_address_form_submit';
+
+        // Add custom select options for "field_select_your_city".
+        $form['field_select_your_city']['widget']['#options'] = my_module_get_city_options();
+    }
+
+    if($form_id == 'profile_customer_address-book-add_form') {
+
+        // Add custom select options for "field_select_your_city".
+        $form['field_select_your_city']['widget']['#options'] = my_module_get_city_options();
+
+        $form['actions']['submit']['#submit'][] = 'custom_address_form_submit_1';
+    }
+}
+
+/**
+ * Custom function to provide city options.
+ */
+function my_module_get_city_options() {
+    // You can fetch these dynamically from a database or define them manually.
+    $options = [
+        "delhi" => "Delhi",
+        "noida" => "Noida",
+        "greater noida" => "Greater Noida",
+    ];
+  
+    return $options;
+  }
+
+function custom_address_form_submit(array &$form, FormStateInterface $form_state) {
+    $selected_city_data = $form_state->getValue('field_select_your_city');
+    $selected_city = !empty($selected_city_data) ? $selected_city_data[0]['value'] : '';
+
+    $address_entity_id = $form_state->getValue('address_entity_id');
+    
+    $profile_data = Profile::load($address_entity_id);
+    
+    if (!empty($profile_data)) {
+        // Get the address field from the profile.
+        $profile_address = $profile_data->get('address')->first();
+        $profile_address->locality = $selected_city;
+        
+        // Save the updated profile entity.
+        $profile_data->save();
+    }
+}
+
+function custom_address_form_submit_1(array &$form, FormStateInterface $form_state) {
+    $selected_city_data = $form_state->getValue('field_select_your_city');
+    $selected_city = !empty($selected_city_data) ? $selected_city_data[0]['value'] : '';
+
+    if ($selected_city) {
+        // Fetch the profile entity being used in the form.
+        $profile = $form_state->getFormObject()->getEntity();
+
+        // Update the locality field based on the selected city.
+        $profile->get('address')->first()->set('locality', $selected_city);
+
+        // Save the profile entity to ensure the change is reflected in the database.
+        $profile->save();
+    }
+}
+
+/**
+ * Custom submit handler for the date and time slot selection.
+ */
+function custom_controller_submit_date_time_slot(&$form, \Drupal\Core\Form\FormStateInterface $form_state) {
+
+    $select_date = $form_state->getValue('select_date');
+    $time_slot = $form_state->getValue('time_slot');
+    $vendor_detail = $form_state->getValue('vendor_detail');
+    
+    // Retrieve the order ID from the form state or order entity.
+    $order = \Drupal::routeMatch()->getParameter('commerce_order');
+    
+    if ($order) {
+        $order_id = $order->id();
+        $order->set('field_select_date', [
+            'value' => $select_date, 
+            'entity_id' => $order_id,
+        ]);
+
+        $order->set('field_select_time_slot', [
+            'target_id' => $time_slot, 
+            'entity_id' => $order_id,
+        ]);
+
+        $order->set('field_vendor_uid', [
+            'value' => $vendor_detail, 
+            'entity_id' => $order_id,
+        ]);
+        
+        // Save the order entity.
+        $order->save();
+    }
+}

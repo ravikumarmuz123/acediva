@@ -1,0 +1,28 @@
+@media screen and (max-width: 420px){
+    .path-checkout{
+        #edit-time-slot {
+            grid-template-columns: auto auto !important; 
+        }
+    }
+}
+
+@media screen and (max-width: 380px){
+    .path-frontpage{
+        .view-service-category .views-view-responsive-grid{
+            --views-responsive-grid--layout-gap: 15px !important;
+        }
+    }
+}
+
+@media screen and (max-width: 350px){
+    .path-frontpage{
+        .view-service-category .views-view-responsive-grid{
+            --views-responsive-grid--layout-gap: 10px !important;
+        }
+    }
+    .category-wrapper{
+        width: 95px;
+        height: 108px;
+        font-size: 8px;
+    }
+}

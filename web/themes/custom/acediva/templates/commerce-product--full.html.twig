@@ -1,0 +1,18 @@
+
+<div class="product-page-wrapper">
+    <div class="product-image">
+        {% if product.field_image.0 %}
+            {{ product.field_image.0 }}
+        {% else %}
+            <img src="/themes/custom/acediva/images/default-image_0.jpeg" class="img-fluid" loading="lazy">  
+        {% endif %}
+    </div>
+    <div class="product-info">
+        <div class="product-title">{{ product.title }}</div>
+        <div class="price-info">{{ product.variation_price }}</div>
+        <div class="action">{{ product.variations.0.add_to_cart_form }}</div>
+        <div class="product-description">
+            {{ product.body }}
+        </div>
+    </div>
+</div>

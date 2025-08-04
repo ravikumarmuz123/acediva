@@ -1,0 +1,188 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+body{
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+}
+
+.container{
+    max-width: 425px;
+}
+.region-sidebar-first, .region-sidebar-second, .region-footer, .region-content{
+  padding: 0;
+}
+
+a{
+    text-decoration: none;
+    color: #000;
+    transition: all 0.3s ease;
+}
+img{
+    max-width: 100%;
+}
+h1{
+    font-size: 21px;
+    font-weight: 700;
+}
+h2{
+    font-size: 19px;
+}
+h3{
+    font-size: 18px;
+}
+h4{
+    font-size: 17px;
+}
+h5{
+    font-size: 16px;
+}
+h6{
+    font-size: 15px;
+}
+p{
+    font-size: 14px;
+}
+
+.btn:active{
+    background: #2E90BF;
+    border-color: #2E90BF;
+}
+.button--danger{
+  background: #B2527D;
+  border-color: #B2527D;
+  color: #fff;
+  font-size: 14px;
+  margin: 0;
+  padding: 6px 20px;
+  border-radius: 10px;
+  width: fit-content;
+}
+
+/* --------- Custom Alert --------- */
+
+.popups-container{
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  margin: 50px auto;
+}
+.custom-alert{
+  display: none;
+}
+.offcanvas-layer{
+  display: none;
+}
+.path-checkout .messages.messages--error{
+  display: none;
+}
+
+
+/* !-----Loading Spinner CSS----- */
+
+
+#loading-spinner-wrapper{
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100vh;
+    background: #000000d1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999999999999;
+    opacity: 0; 
+    pointer-events: none; 
+    transition: opacity 0.3s ease; 
+}
+.loading-spinner,
+.loading-spinner div {
+  box-sizing: border-box;
+}
+.loading-spinner {
+  display: inline-block;
+  position: relative;
+  width: 80px;
+  height: 80px;
+}
+.loading-spinner div {
+  box-sizing: border-box;
+  display: block;
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  margin: 8px;
+  border: 8px solid #ED6DA6;
+  border-radius: 50%;
+  animation: loading-spinner 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  border-color: #ED6DA6 transparent transparent transparent;
+}
+.loading-spinner div:nth-child(1) {
+  animation-delay: -0.45s;
+}
+.loading-spinner div:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.loading-spinner div:nth-child(3) {
+  animation-delay: -0.15s;
+}
+@keyframes loading-spinner {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+#loading-spinner-wrapper.visible {
+  opacity: 1; /* Fade in */
+  pointer-events: auto; /* Allow interactions */
+}
+
+.ajax-progress{
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #000000d1;
+  z-index: 999;
+
+  div{
+    display: none !important;
+  }
+}
+.ajax-progress::before{
+  content: 'Please Wait...';
+  color: #ED6DA6;
+  font-weight: 500;
+  font-size: 18px;
+}
+
+
+
+/* !------Loading Spinner CSS Ends---------- */
+
+/* Confirmation Box */
+.confirmation{ 
+
+  box-shadow: 0px 0px 4px 0px #EBF6FC;
+  padding: 20px;
+  border-radius: 10px;
+  border-bottom: 6px solid #2E90BF;
+
+}
+.error-message{
+  font-size: 10px;
+  margin: 0;
+  padding: 0 5px;
+}

@@ -1,0 +1,8 @@
+my_script:
+  version: 1.x
+  theme:
+    css:
+      css/style.css: {}
+  js:
+    js/simple.js: {}
+

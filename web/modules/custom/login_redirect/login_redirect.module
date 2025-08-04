@@ -1,0 +1,125 @@
+<?php
+
+use Drupal\Core\Form\FormStateInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Drupal\Core\Url;
+use Drupal\user\Entity\User;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\Access\AccessResult;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+
+/**
+ * Implements hook_form_alter().
+ */
+function login_redirect_form_alter(&$form, FormStateInterface $form_state, $form_id) {
+    if (in_array($form_id, ['user_login_form', 'user_register_form'])) {
+        $form['#submit'][] = 'login_redirect_user_login_submit';
+    }
+}
+
+/**
+ * Custom submit handler for user login and registration forms.
+ */
+function login_redirect_user_login_submit($form, FormStateInterface $form_state) {
+    // Check if the user is logged in
+    if (\Drupal::currentUser()->isAuthenticated()) {
+        $current_user_id = \Drupal::currentUser()->id();
+        $user = User::load($current_user_id);
+        $roles = $user->get('roles')->target_id ?? '';
+        
+        if($roles == 'vendor'){
+            $form_state->setRedirect('custom_controller.Vendordashboard');
+        } else {
+            // Set the redirect to the profile dashboard
+            $form_state->setRedirect('custom_controller.Profiledashboard');
+        }
+    }
+}
+
+/**
+ * Implements hook_preprocess_page().
+ */
+function login_redirect_preprocess_page(&$variables) {
+
+    $current_path = \Drupal::service('path.current')->getPath();
+
+    if ($current_path == '/user/profiledashboard' && !\Drupal::currentUser()->isAuthenticated()) {
+        $response = new RedirectResponse('/user/login');
+        $response->send();
+        return;
+    }
+
+    $accessible_paths = [
+        '/user/password',
+        '/user/register',
+        '/user/register/vendor',
+        '/review/order/\d+',
+        '/user/reset/\d+', 
+    ];
+
+    if (\Drupal::currentUser()->isAnonymous()) {
+        $is_accessible = false;
+    
+        // Check if the current path matches any of the accessible paths.
+        foreach ($accessible_paths as $path) {
+            if (preg_match('@^' . $path . '$@', $current_path)) {
+                $is_accessible = true;
+                break;
+            }
+        }
+    
+        // If not accessible and not on the login route, redirect.
+        if (!$is_accessible) {
+            $route_name = \Drupal::routeMatch()->getRouteName();
+    
+            // Check if the user is trying to access the login page.
+            if ($route_name != 'user.login') {
+                // Redirect to the login page.
+                $url = Url::fromUri('internal:/user/login')->toString();
+                $response = new RedirectResponse($url);
+                $response->send();
+                exit();
+            }
+        }
+    }
+
+    $vendor_allowed_paths = [
+        '/user/vendordashboard',
+        '/all-service-requests',
+        '/service-request-details/\d+',
+        '/service-request-details/update/\d+',
+        '/user/profile',
+        '/user/logout',
+        '/user/logout/confirm',
+    ];
+
+    if(\Drupal::currentUser()->hasRole('vendor')){
+        
+        $current_path = \Drupal::service('path.current')->getPath();
+        $front_page_path = \Drupal::config('system.site')->get('page.front');
+
+        $is_accessible = false;
+
+        foreach ($vendor_allowed_paths as $path) {
+            if (preg_match('@^' . $path . '$@', $current_path)) {
+                $is_accessible = true;
+                break;
+            }
+        }
+
+        if(!$is_accessible){
+            
+            if ($current_path != $front_page_path) {
+                \Drupal::messenger()->addWarning(t('The requested page is not accessible to vendors.'));
+            }
+
+            $url = Url::fromUri('internal:/user/vendordashboard')->toString();
+            $response = new RedirectResponse($url);
+            $response->send();
+            exit();
+        }
+    }
+    
+      
+}

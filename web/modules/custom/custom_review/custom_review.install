@@ -1,0 +1,53 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the custom_review module.
+ */
+
+/**
+ * Implements hook_schema().
+ */
+function custom_review_schema() {
+
+    $schema['vendor_reviews'] = [
+        'description' => 'Stores vendor reviews.',
+        'fields' => [
+            'id' => [
+                'description' => 'Holds the id',
+                'type' => 'serial',
+                'not null' => true,
+                'unsigned' => true,
+            ],
+            'order_id' => [
+                'type' => 'varchar',
+                'length' => 50,
+                'not null' => TRUE,
+                'unique' => true,
+                'description' => 'The ID of the order.',
+            ],
+            'vendor_id' => [
+                'type' => 'varchar',
+                'length' => 50,
+                'not null' => TRUE,
+                'description' => 'The ID of the vendor.',
+            ],
+            'rating' => [
+                'type' => 'varchar',
+                'length' => 10,
+                'not null' => TRUE,
+                'description' => 'The rating given to the vendor.',
+            ],
+            'review' => [
+                'type' => 'varchar',
+                'length' => 250,
+                'not null' => FALSE,
+                'description' => 'The review text.',
+            ],
+        ],
+        'primary key' => ['id'],
+    ];
+
+    return $schema;
+}
+

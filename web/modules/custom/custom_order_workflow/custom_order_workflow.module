@@ -1,0 +1,100 @@
+<?php
+
+/**
+ * @file
+ * Primary module hooks for custom_order_workflow module.
+ */
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Language\LanguageInterface;
+use Drupal\Core\Render\Markup;
+
+/**
+ * Implements hook_commerce_order_update().
+ */
+function custom_order_workflow_commerce_order_update($order){
+    if($order->get('state')->value === 'completed'){
+        send_order_completed_email($order);
+    }
+}
+
+/**
+ * Sends an order completed email.
+ */
+function send_order_completed_email($order){
+
+    $to = $order->getEmail();
+    $params = [
+        'order' => $order,
+        'subject' => t('Order #@order_number Your Service has been Completed', ['@order_number' => $order->get('order_number')->value]),
+    ];
+
+    $langcode = $order->getCustomer()->getPreferredLangcode();
+    if (empty($langcode)) {
+        $langcode = \Drupal::languageManager()->getDefaultLanguage()->getId();
+    }
+
+    $result = \Drupal::service('plugin.manager.mail')->mail(
+        'custom_order_workflow',
+        'order_completed',
+        $to,
+        $langcode,
+        $params
+    );
+
+    if ($result['result'] !== true) {
+        \Drupal::logger('custom_order_workflow')->error('Failed to send order completed email for order @order_id', ['@order_id' => $order->id()]);
+    }
+}
+
+/**
+ * Implements hook_mail().
+ */
+function custom_order_workflow_mail($key, &$message, $params)
+{
+    switch ($key) {
+        case 'order_completed':
+            $message['subject'] = $params['subject'];
+
+            // Add HTML content
+
+            $html_body = Markup::create('
+                <html>
+                <head>
+                    <style>
+                        body { font-family: Helvetica, Arial, sans-serif; }
+                        table td { font-size: 16px; color: #000000; }
+                        .rate-btn { padding: 8px 24px; margin: 10px 0; font-size: 14px; color: #ffffff !important; background: #2E90BF; border-radius: 10px; display: inline-block; text-decoration: none; }
+                    </style>
+                </head>
+                <body>
+                    <div style="background: #f5f5f5; padding: 15px 0;">
+                        <table style="max-width: 425px; margin: 0 auto; padding: 60px 30px; background: #ffffff; border-radius: 10px; box-shadow: 0px 0px 4px 0px #EBF6FC; border-bottom: 6px solid #A9DAF2;">
+                            <tbody>
+                                <tr><td><h5 style="color: #2E90BF; text-align: center;">Acediva Services</h5></td></tr>
+                                <tr><td style="text-align: center;">Dear Customer,<br>Your service has been successfully completed</td></tr>
+                                <tr><td style="text-align: center;"><a href="/review/order/'.$params['order']->id().'" class="rate-btn">Rate Our Vendor</a></td></tr>
+                                <tr><td style="text-align: center;">Thank you</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </body>
+                </html>
+            ');
+
+            $message['body'] = [$html_body];
+
+            // Add HTML header
+            $message['headers']['Content-Type'] = 'text/html; charset=UTF-8; format=flowed; delsp=yes';
+            break;
+    }
+}
+
+function custom_order_workflow_theme($existing, $type, $theme, $path){
+    return [
+        'service_request_details' => [
+            'variables' => ['order' => NULL],
+            'template' => 'service-request-details',
+        ],
+    ];
+}

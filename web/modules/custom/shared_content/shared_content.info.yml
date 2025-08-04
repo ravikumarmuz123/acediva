@@ -1,0 +1,5 @@
+name: 'shared_content'
+type: module
+description: 'This module is used for creating shared content across diffrent sites'
+package: Custom
+core_version_requirement: ^10 || ^11

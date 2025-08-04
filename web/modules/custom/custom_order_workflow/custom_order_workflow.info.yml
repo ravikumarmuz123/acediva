@@ -1,0 +1,8 @@
+name: 'custom_order_workflow'
+type: module
+description: 'For defining the custom workflow of order states'
+package: Custom
+core_version_requirement: ^10 || ^11
+dependencies:
+  - drupal:commerce
+  - drupal:user

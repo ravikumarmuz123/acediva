@@ -1,0 +1,15 @@
+custom_review.review_form:
+  path: '/review/order/{order_id}'
+  defaults:
+    _form: '\Drupal\custom_review\Form\ReviewForm'
+    _title: 'Submit a Review'
+  requirements:
+    _permission: 'review form permission'
+
+custom_review.review_submitted:
+  path: '/review-submitted'
+  defaults:
+    _controller: '\Drupal\custom_review\Controller\ReviewSubmittedPage::reviewSubmittedMessage'
+    _title: 'Thank You'
+  requirements:
+    _permission: 'access content'

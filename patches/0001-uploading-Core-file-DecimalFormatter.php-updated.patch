@@ -1,0 +1,33 @@
+From 1973ba08623daa9612a9134d796c9cdaeb27e298 Mon Sep 17 00:00:00 2001
+From: Ravi <ravi@drupalchamp.org>
+Date: Tue, 22 Oct 2024 10:58:12 +0530
+Subject: [PATCH] uploading Core file DecimalFormatter.php updated
+
+---
+ .../Plugin/Field/FieldFormatter/DecimalFormatter.php     | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/web/core/lib/Drupal/Core/Field/Plugin/Field/FieldFormatter/DecimalFormatter.php b/web/core/lib/Drupal/Core/Field/Plugin/Field/FieldFormatter/DecimalFormatter.php
+index 69fdb7c4..5a1e0c33 100644
+--- a/web/core/lib/Drupal/Core/Field/Plugin/Field/FieldFormatter/DecimalFormatter.php
++++ b/web/core/lib/Drupal/Core/Field/Plugin/Field/FieldFormatter/DecimalFormatter.php
+@@ -65,7 +65,14 @@ public function settingsForm(array $form, FormStateInterface $form_state) {
+    * {@inheritdoc}
+    */
+   protected function numberFormat($number) {
+-    return number_format($number, $this->getSetting('scale'), $this->getSetting('decimal_separator'), $this->getSetting('thousand_separator'));
++    // return number_format($number, $this->getSetting('scale'), $this->getSetting('decimal_separator'), $this->getSetting('thousand_separator'));
++    $scale = (int) $this->getSetting('scale');
++    return number_format(
++      (float) $number,
++      $scale,
++      $this->getSetting('decimal_separator'),
++      $this->getSetting('thousand_separator')
++    );
+   }
+ 
+ }
+\ No newline at end of file
+-- 
+2.45.2.windows.1
+

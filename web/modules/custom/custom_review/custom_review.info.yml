@@ -1,0 +1,5 @@
+name: 'custom_review'
+type: module
+description: 'This module is for service review and rate the vendor'
+package: Custom
+core_version_requirement: ^10 || ^11

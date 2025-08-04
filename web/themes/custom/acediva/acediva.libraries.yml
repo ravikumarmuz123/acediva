@@ -1,0 +1,11 @@
+global-styling:
+  css:
+    theme:
+      css/style.css: {}
+      css/layout.css: {}
+      css/theme.css: {}
+      css/responsive.css: {}
+
+  js:
+    js/custom.js: {}
+    js/validations.js: {}

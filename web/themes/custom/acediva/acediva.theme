@@ -1,0 +1,166 @@
+<?php
+
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\user\Entity\User;
+
+/**
+ * @file
+ * acediva theme file.
+ */
+
+/**
+ * Implements hook_form_alter().
+ */
+
+ /**
+ * Implements hook_preprocess_HOOK() for html.html.twig.
+ */
+function acediva_preprocess_html(array &$variables) {
+    foreach ($variables['user']->getRoles() as $role) {
+        $variables['attributes']['class'][] = 'user-type-' . $role;
+    } 
+}
+
+function acediva_form_alter(&$form, FormStateInterface $form_state, $form_id){
+    if($form_id == 'user_login_form'){
+
+        if (isset($form['name'])) {
+            $form['name']['#attributes']['placeholder'] = t('Email address');
+        }
+    
+        if (isset($form['pass'])) {
+            $form['pass']['#attributes']['placeholder'] = t('Password');
+        }
+
+        if (isset($form['actions']) && is_array($form['actions'])) {
+            $forget_password_link = '<a href="/user/password" class="forgot-password-link">Forgot password</a>';
+            $form['actions']['forget_password_link'] = [
+                '#type' => 'markup',
+                '#markup' => $forget_password_link,
+            ];
+        }
+    }
+
+    if($form_id == 'user_pass'){
+        if (isset($form['name'])) {
+            $form['name']['#attributes']['placeholder'] = t('Email address');
+        }
+        if (isset($form['actions']['submit'])) {
+            $form['actions']['submit']['#value'] = t('Reset Password');
+        }
+        $form['actions']['custom_links'] = [
+            '#type' => 'markup',
+            '#markup' => '<div class="custom-links-wrapper"><a href="/user/login">Login</a><a href="/user/register">Create Account</a></div>',
+        ];
+    }
+
+    if($form_id == 'user_register_form'){
+        
+        $form['actions']['create_account_link'] = [
+            '#type' => 'markup',
+            '#markup' => '<div class="login-link">Already have an account? <a href="/user/login">Login Now</a></div>',
+        ];
+    }
+
+    /** Dashboard Product Search Form */
+    if($form_id == 'views_exposed_form_product_listing_page_1'){
+        if (isset($form['title'])) {
+            $form['title']['#attributes']['placeholder'] = t('Search for services & packages');
+        }
+    }
+
+    // Updating the cart form action checkout button value
+    if(strpos($form_id, "views_form_commerce_cart_form_default") !== false){
+        $form['actions']['checkout']['#value'] = 'Proceed to Checkout';
+    }
+    
+}
+
+function acediva_preprocess_commerce_order(&$variables) {
+    $current_path = \Drupal::service('path.current')->getPath();
+    $my_path = explode("/", $current_path);
+    
+    // Safely retrieve the order ID from the path
+    $order_id = isset($my_path[4]) ? $my_path[4] : NULL;
+
+    // Retrieve the order entity from the route parameters
+    $order = \Drupal::routeMatch()->getParameter('commerce_order');
+
+    // Initialize variables for the time slot details
+    $time_slot_date = '';
+    $time_slot_name = '';
+    $order_balance = '';
+    $order_status = '';
+    $first_name = '';
+    $last_name = '';
+    $field_mobile_number = '';
+    $field_mail = '';
+    $pictureUrl = '';
+
+    if ($order instanceof \Drupal\commerce_order\Entity\OrderInterface) {
+        // Safely retrieve field values
+        $time_slot_date = $order->get('field_select_date')->value ?? '';
+        $time_slot_target_id = $order->get('field_select_time_slot')->target_id ?? '';
+        $order_balance = $order->get('balance')->number ?? '';
+        $order_status = $order->get('field_order_status')->value ?? '';
+        $vendor_uid = $order->get('field_vendor_uid')->value ?? '';
+
+        // Retrieve term name if target ID exists
+        if ($time_slot_target_id) {
+            $term = \Drupal::entityTypeManager()->getStorage('taxonomy_term')->load($time_slot_target_id);
+            if ($term) {
+                $time_slot_name = $term->getName();
+            }
+        }
+        if(!empty($vendor_uid)){
+            $users = User::load($vendor_uid);
+            $address_field = $users->get('field_address')->getValue();
+            if (!empty($address_field)) {
+                $address_data = $address_field[0]; // Assuming you are interested in the first item.
+            
+                $first_name = $address_data['given_name'];
+                $last_name = $address_data['family_name'];
+            }
+            $field_mobile_number = $users->get('field_mobile_number')->getValue();
+            $field_mail = $users->get('mail')->getValue();
+
+            $pictureEntity = $users->get('user_picture')->entity;
+            if ($pictureEntity){
+                $pictureUrl = \Drupal::service('file_url_generator')->generateAbsoluteString($pictureEntity->getFileUri());
+            }
+        }
+    }
+
+    // Add variables for use in templates
+    $variables['order_id'] = $order_id;
+    $variables['time_slot_date'] = $time_slot_date;
+    $variables['time_slot_name'] = $time_slot_name;
+    $variables['order_balance'] = $order_balance;
+    $variables['order_status'] = $order_status;
+    $variables['first_name'] = $first_name;
+    $variables['last_name'] = $last_name;
+    $variables['field_mobile_number'] = $field_mobile_number;
+    $variables['field_mail'] = $field_mail;
+    $variables['pictureUrl'] = $pictureUrl;
+}
+
+function acediva_preprocess_page(&$variables) {
+
+    $query = \Drupal::entityQuery('user')
+        ->accessCheck(TRUE) 
+        ->condition('status', 1) 
+        ->condition('roles', 'vendor'); 
+    $user_ids = $query->execute();
+    
+    $users = User::loadMultiple($user_ids);
+
+    // Add users to the variables for use in templates.
+    $variables['vendor_users'] = $users;
+}
+
+function acediva_form_commerce_checkout_flow_alter(&$form, FormStateInterface $form_state, $form_id) {
+    if (isset($form['payment_information']['payment_method']['#options']['razorpay'])) {
+        $form['payment_information']['payment_method']['#options']['razorpay'] = 'Pay Now';
+    }
+}

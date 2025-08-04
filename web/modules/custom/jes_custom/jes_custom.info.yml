@@ -1,0 +1,5 @@
+name: 'jes_custom'
+type: module
+description: 'For custom logics and codes'
+package: Custom
+core_version_requirement: ^10 || ^11
